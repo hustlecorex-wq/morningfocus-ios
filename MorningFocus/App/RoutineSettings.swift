@@ -74,6 +74,11 @@ struct RoutineEditor: View {
     @State var draft: RoutineRules
     let firstRun: Bool
 
+    init(draft: RoutineRules, firstRun: Bool) {
+        _draft = State(initialValue: draft)
+        self.firstRun = firstRun
+    }
+
     @State private var pickApps = false
     @State private var healthAsked = Vault.healthAsked
     @State private var testNote: String?

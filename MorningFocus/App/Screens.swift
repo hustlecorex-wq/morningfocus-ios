@@ -7,7 +7,9 @@ struct RootView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if model.routineActive || model.justFinished {
+            if AppModel.demo == "editor" {
+                RoutineEditor(draft: RoutineRules(), firstRun: true)
+            } else if model.routineActive || model.justFinished {
                 // Before anything else: the routine holds the phone until it is done.
                 RoutineScreen()
                     .transition(.opacity)
@@ -28,6 +30,8 @@ struct RootView: View {
 /// What Morning Focus shows while the morning is locked. Nothing on it changes the rules.
 struct FocusScreen: View {
     @EnvironmentObject private var model: AppModel
+    @State private var routineSetup = false
+    @State private var confirmTry = false
 
     var body: some View {
         let r = model.rules ?? FocusRules()
@@ -59,6 +63,17 @@ struct FocusScreen: View {
                 }
                 .padding(.bottom, 20)
             }
+            // The routine only ever adds a lock (weaker changes wait 24 hours), so it can be set up
+            // and run while the rules are locked.
+            if !model.routineOn {
+                Button("Set up the morning routine") { routineSetup = true }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .padding(.bottom, 20)
+            } else if model.canTry {
+                Button("Do today's routine now") { confirmTry = true }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .padding(.bottom, 20)
+            }
             VStack(spacing: 6) {
                 Text(r.homeOnly && r.home != nil ? "At home. Only your allowed apps open." : "Only your allowed apps open.")
                 Text("Rules are locked until \(DayTime.hhmm(r.endMinute)).")
@@ -70,6 +85,16 @@ struct FocusScreen: View {
         }
         .padding(.horizontal, 24)
         .frame(maxWidth: .infinity)
+        .sheet(isPresented: $routineSetup) {
+            RoutineEditor(draft: model.routine ?? RoutineRules(), firstRun: true)
+                .environmentObject(model)
+        }
+        .alert("Start today's routine now?", isPresented: $confirmTry) {
+            Button("Start") { model.startTrial() }
+            Button("Not now", role: .cancel) {}
+        } message: {
+            Text("Every app but your routine apps shuts until you finish. One hour at most.")
+        }
     }
 }
 

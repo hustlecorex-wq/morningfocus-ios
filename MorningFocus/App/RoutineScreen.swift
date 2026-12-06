@@ -308,7 +308,7 @@ private struct SkincareStep: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(i != at)
-                .opacity(i > at ? 0.4 : 1)
+                .opacity(i > at ? 0.75 : 1)
             }
             Text("Tap each one once it is on.")
                 .font(.footnote)

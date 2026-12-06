@@ -444,10 +444,11 @@ final class AppModel: ObservableObject {
         let t = Date()
         var r = RoutineRules()
         r.on = true
-        routine = r
+        // "card": the routine not set up yet, as he first sees it. "editor": its setup sheet.
+        routine = step == "card" || step == "editor" ? nil : r
         lastWeight = 73.8
         routineLog = RoutineLog(streak: 6, best: 9, lastDay: DayTime.dayKey(t.addingTimeInterval(-86400)))
-        demoRoutine = step != "home"
+        demoRoutine = !["home", "card", "editor"].contains(step)
         if ["meditation", "skincare", "creatine", "done"].contains(step) { d.weightKg = 73.6; d.weightAt = t }
         if step == "meditation" { d.meditationOpenedAt = t }
         if ["skincare", "creatine", "done"].contains(step) { d.meditationAt = t; d.meditationMinutes = 12 }
