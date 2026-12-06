@@ -178,7 +178,7 @@ struct RoutineEditor: View {
             }
             accessRow(done: model.notificationsOn,
                       title: "Notifications",
-                      note: "A quiet note on the Lock Screen at the start time. Tap it and the routine opens.",
+                      note: "A quiet note on the Lock Screen at the start time, and one every minute if you leave the routine before it is done. Tap one and the routine opens.",
                       button: "Allow") {
                 Task { await model.requestNotifications() }
             }

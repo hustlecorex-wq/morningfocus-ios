@@ -93,12 +93,6 @@ final class AppModel: ObservableObject {
     /// "Try it now" is offered: the routine is on, today's is not done, and it is not running.
     var canTry: Bool { routineOn && !today.done && !routineActive }
 
-    /// He has been in Healthy Minds long enough to mark the meditation by hand.
-    var canMarkMeditation: Bool {
-        guard let opened = today.meditationOpenedAt else { return false }
-        return now.timeIntervalSince(opened) >= Routine.manualMeditationAfter
-    }
-
     /// Inside the window but not locked, because the phone is away from home.
     var pausedAway: Bool {
         guard let r = rules, r.armed, Enforcer.inWindow(r, at: now) else { return false }
@@ -128,6 +122,7 @@ final class AppModel: ObservableObject {
     /// App opened or brought back: re-apply, re-read, ask for a fresh location fix.
     func refresh(checkLocation: Bool) {
         guard Self.demo == nil else { return }
+        ComeBack.cancel()
         Enforcer.sync()
         LocationService.shared.refreshMonitoring()
         reload()
@@ -164,7 +159,8 @@ final class AppModel: ObservableObject {
             lastBlocking = b
             lastRoutine = r
         }
-        if r, today.current == .meditation, today.meditationOpenedAt != nil {
+        // Also when Healthy Minds was opened from the Home Screen instead of the button.
+        if r, today.current == .meditation {
             Task { @MainActor [weak self] in await self?.checkMeditation() }
         }
     }
@@ -321,10 +317,10 @@ final class AppModel: ObservableObject {
         store(fresh)
     }
 
-    /// The fallback when Apple Health has nothing after 10 minutes in Healthy Minds.
+    /// Ticks the meditation by hand, for when Apple Health never gets the session. Always there.
     func markMeditationDone() {
         var d = demoOrToday()
-        guard d.current == .meditation, Self.demo != nil || canMarkMeditation else { return }
+        guard d.current == .meditation else { return }
         d.meditationAt = Date()
         store(d)
     }
@@ -357,6 +353,7 @@ final class AppModel: ObservableObject {
         }
         Enforcer.sync()
         RoutineNotice.clearDelivered()
+        ComeBack.cancel()
         reload()
         lastRoutine = routineActive
     }
@@ -384,6 +381,13 @@ final class AppModel: ObservableObject {
 
     func leftApp() {
         justFinished = false
+        guard Self.demo == nil else { return }
+        // Left in the middle of the routine: the come-back notes start.
+        let at = Date()
+        let r = Vault.routine
+        let d = Routine.today(at: at)
+        guard Routine.isActive(r, d, at: at) else { return }
+        ComeBack.schedule(day: d, until: Routine.releaseAt(r, d, at: at))
     }
 
     enum RoutineSave { case applied, delayed(Date) }

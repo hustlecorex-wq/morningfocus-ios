@@ -103,8 +103,6 @@ enum Routine {
     static let healthyMindsBundle = "com.healthymindsinnovations.healthyminds"
     /// How long "Try it now" can hold the phone at most.
     static let trialLength: TimeInterval = 60 * 60
-    /// After this long in Healthy Minds without a session in Apple Health, he can mark it by hand.
-    static let manualMeditationAfter: TimeInterval = 10 * 60
 
     static func inWindow(_ r: RoutineRules, at now: Date) -> Bool {
         let m = DayTime.minuteOfDay(now)
@@ -123,6 +121,15 @@ enum Routine {
         guard let r, r.on, !d.done else { return false }
         if let t = d.trialUntil, now < t { return true }
         return inWindow(r, at: now)
+    }
+
+    /// When an unfinished routine lets go today: the safety release, or the end of a trial.
+    static func releaseAt(_ r: RoutineRules?, _ d: RoutineDay, at now: Date) -> Date? {
+        guard let r, r.on else { return nil }
+        var ends: [Date] = []
+        if inWindow(r, at: now) { ends.append(DayTime.date(r.endMinute, on: now)) }
+        if let t = d.trialUntil, now < t { ends.append(t) }
+        return ends.max()
     }
 
     /// The same check from stored state, for the extensions and the Shortcuts action.

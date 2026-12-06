@@ -158,6 +158,45 @@ enum RoutineNotice {
     }
 }
 
+// MARK: - Come back
+
+/// iOS never lets an app pull itself back to the front, and the Home Screen cannot be covered.
+/// So when he leaves Morning Focus while the routine holds the phone, a note comes at once and
+/// again every minute. Tapping it opens the routine. All of them go the moment he is back.
+enum ComeBack {
+    static let prefix = "routine.back."
+    static let count = 20
+
+    static func schedule(day: RoutineDay, until end: Date?) {
+        cancel()
+        guard let step = day.current else { return }
+        // In Healthy Minds he is meant to be away, so the first one waits out a long session.
+        let first: TimeInterval = step == .meditation ? 25 * 60 : 2
+        let now = Date()
+        let center = UNUserNotificationCenter.current()
+        for i in 0..<count {
+            let after = first + Double(i) * 60
+            if let end, now.addingTimeInterval(after) >= end { break }
+            let content = UNMutableNotificationContent()
+            content.title = "Morning routine first"
+            content.body = "\(day.doneCount) of 4 done. Next: \(step.title.lowercased()). Tap to go back."
+            content.interruptionLevel = .active
+            content.threadIdentifier = "routine.back"
+            content.relevanceScore = 1
+            center.add(UNNotificationRequest(
+                identifier: prefix + String(i), content: content,
+                trigger: UNTimeIntervalNotificationTrigger(timeInterval: after, repeats: false)))
+        }
+    }
+
+    static func cancel() {
+        let ids = (0..<count).map { prefix + String($0) }
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removeDeliveredNotifications(withIdentifiers: ids)
+    }
+}
+
 // MARK: - Shortcuts
 
 /// For a Shortcuts automation ("When my alarm is stopped, run Start morning routine"): the moment

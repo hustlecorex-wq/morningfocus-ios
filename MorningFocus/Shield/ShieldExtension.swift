@@ -63,7 +63,7 @@ final class ShieldExtension: ShieldConfigurationDataSource {
     }
 
     /// While the routine holds the phone: what is left and where to go. A shield button cannot
-    /// open an app, so the text points at Morning Focus on the Home Screen.
+    /// open an app, so the text points at Morning Focus and the come-back note it posts.
     private func routineShield(_ day: RoutineDay) -> ShieldConfiguration {
         let next = day.current?.title.lowercased() ?? "routine"
         let icon = UIImage(systemName: "sunrise.fill")?
@@ -74,7 +74,7 @@ final class ShieldExtension: ShieldConfigurationDataSource {
             icon: icon,
             title: ShieldConfiguration.Label(text: "Morning routine first", color: .white),
             subtitle: ShieldConfiguration.Label(
-                text: "\(day.doneCount) of 4 done. Next: \(next).\nOpen Morning Focus to finish it.",
+                text: "\(day.doneCount) of 4 done. Next: \(next).\nTap the Morning Focus note or open the app to finish it.",
                 color: UIColor(white: 0.62, alpha: 1)),
             primaryButtonLabel: ShieldConfiguration.Label(text: "Close", color: .black),
             primaryButtonBackgroundColor: .white,

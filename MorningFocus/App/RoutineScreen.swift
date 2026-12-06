@@ -256,11 +256,10 @@ private struct MeditationStep: View {
             .buttonStyle(PrimaryButtonStyle())
             .disabled(opening)
 
-            if model.canMarkMeditation {
-                Button("Apple Health has nothing. Mark it done") { model.markMeditationDone() }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .frame(maxWidth: .infinity)
-            }
+            // For when the session never reaches Apple Health and the step does not tick.
+            Button("Mark it done by hand") { model.markMeditationDone() }
+                .buttonStyle(SecondaryButtonStyle())
+                .frame(maxWidth: .infinity)
         }
     }
 }
