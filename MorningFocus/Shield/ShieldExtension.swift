@@ -74,7 +74,7 @@ final class ShieldExtension: ShieldConfigurationDataSource {
             icon: icon,
             title: ShieldConfiguration.Label(text: "Morning routine first", color: .white),
             subtitle: ShieldConfiguration.Label(
-                text: "\(day.doneCount) of 4 done. Next: \(next).\nTap the Morning Focus note or open the app to finish it.",
+                text: "\(day.doneCount) of \(RoutineStep.allCases.count) done. Next: \(next).\nTap the Morning Focus note or open the app to finish it.",
                 color: UIColor(white: 0.62, alpha: 1)),
             primaryButtonLabel: ShieldConfiguration.Label(text: "Close", color: .black),
             primaryButtonBackgroundColor: .white,

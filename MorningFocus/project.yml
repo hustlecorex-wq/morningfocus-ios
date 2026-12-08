@@ -3,7 +3,7 @@
 #
 # Three targets, all with the Family Controls entitlement:
 #   MorningFocus         the app: setup, rules, home location, the black focus screen, and the
-#                        morning routine (weight, meditation, skincare, creatine)
+#                        morning routine (weight, meditation, skincare, hairstyle, creatine)
 #   MorningFocusMonitor  DeviceActivity monitor, runs at the window start and end even when the
 #                        app is closed, and puts the shield up or takes it down
 #   MorningFocusShield   draws the black "Morning Focus" screen over every blocked app

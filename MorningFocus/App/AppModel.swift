@@ -43,7 +43,7 @@ final class AppModel: ObservableObject {
     @Published var justFinished = false
     @Published private(set) var notificationsOn = false
 
-    /// CI screenshots only: `-mfDemo weight|meditation|skincare|creatine|done|home`. Never set on a phone.
+    /// CI screenshots only: `-mfDemo weight|meditation|skincare|hairstyle|creatine|done|home`. Never set on a phone.
     static let demo: String? = {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "-mfDemo"), i + 1 < a.count else { return nil }
@@ -334,7 +334,15 @@ final class AppModel: ObservableObject {
         store(d)
     }
 
-    /// Step 4, the last one. The shield comes down and the screen turns green.
+    /// Step 4. One tap, once the skincare is on.
+    func takeHairstyle() {
+        var d = demoOrToday()
+        guard d.current == .hairstyle else { return }
+        d.hairstyleAt = Date()
+        store(d)
+    }
+
+    /// Step 5, the last one. The shield comes down and the screen turns green.
     func takeCreatine() {
         var d = demoOrToday()
         guard d.current == .creatine else { return }
@@ -453,11 +461,12 @@ final class AppModel: ObservableObject {
         lastWeight = 73.8
         routineLog = RoutineLog(streak: 6, best: 9, lastDay: DayTime.dayKey(t.addingTimeInterval(-86400)))
         demoRoutine = !["home", "card", "editor"].contains(step)
-        if ["meditation", "skincare", "creatine", "done"].contains(step) { d.weightKg = 73.6; d.weightAt = t }
+        if ["meditation", "skincare", "hairstyle", "creatine", "done"].contains(step) { d.weightKg = 73.6; d.weightAt = t }
         if step == "meditation" { d.meditationOpenedAt = t }
-        if ["skincare", "creatine", "done"].contains(step) { d.meditationAt = t; d.meditationMinutes = 12 }
+        if ["skincare", "hairstyle", "creatine", "done"].contains(step) { d.meditationAt = t; d.meditationMinutes = 12 }
         if step == "skincare" { d.skincare = 1 }
-        if ["creatine", "done"].contains(step) { d.skincare = 3; d.skincareAt = t }
+        if ["hairstyle", "creatine", "done"].contains(step) { d.skincare = 3; d.skincareAt = t }
+        if ["creatine", "done"].contains(step) { d.hairstyleAt = t }
         if step == "done" { d.creatineAt = t; justFinished = true; demoRoutine = false }
         today = d
         screenTime = .approved

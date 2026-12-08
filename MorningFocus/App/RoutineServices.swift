@@ -147,7 +147,7 @@ enum RoutineNotice {
         guard let r, r.on else { return }
         let content = UNMutableNotificationContent()
         content.title = "Good morning"
-        content.body = "Your routine is waiting: weight, meditation, skincare, creatine."
+        content.body = "Your routine is waiting: weight, meditation, skincare, hairstyle, creatine."
         content.interruptionLevel = .passive
         let trigger = UNCalendarNotificationTrigger(dateMatching: DayTime.components(r.startMinute), repeats: true)
         center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
@@ -179,7 +179,7 @@ enum ComeBack {
             if let end, now.addingTimeInterval(after) >= end { break }
             let content = UNMutableNotificationContent()
             content.title = "Morning routine first"
-            content.body = "\(day.doneCount) of 4 done. Next: \(step.title.lowercased()). Tap to go back."
+            content.body = "\(day.doneCount) of \(RoutineStep.allCases.count) done. Next: \(step.title.lowercased()). Tap to go back."
             content.interruptionLevel = .active
             content.threadIdentifier = "routine.back"
             content.relevanceScore = 1

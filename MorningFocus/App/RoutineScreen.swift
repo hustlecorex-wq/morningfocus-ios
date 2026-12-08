@@ -50,14 +50,14 @@ struct RoutineScreen: View {
                 Text("Good morning")
                     .font(.system(size: 34, weight: .semibold))
                 Spacer()
-                Text("\(model.today.doneCount) of 4")
+                Text("\(model.today.doneCount) of \(RoutineStep.allCases.count)")
                     .font(.system(size: 15, weight: .medium))
                     .monospacedDigit()
                     .foregroundStyle(Palette.dim)
                     .contentTransition(.numericText())
             }
             HStack(spacing: 6) {
-                ForEach(0..<4, id: \.self) { i in
+                ForEach(0..<RoutineStep.allCases.count, id: \.self) { i in
                     Capsule()
                         .fill(i < model.today.doneCount ? Palette.green : Color.white.opacity(0.12))
                         .frame(height: 4)
@@ -120,6 +120,8 @@ private struct StepRow: View {
             return d.meditationMinutes.map { "\($0) min" } ?? "Done"
         case .skincare:
             return "Cleanser, moisturizer, UV cream"
+        case .hairstyle:
+            return "Done"
         case .creatine:
             return "Taken"
         }
@@ -131,6 +133,7 @@ private struct StepRow: View {
         case .weight: WeightStep()
         case .meditation: MeditationStep()
         case .skincare: SkincareStep()
+        case .hairstyle: HairstyleStep()
         case .creatine: CreatineStep()
         }
     }
@@ -320,7 +323,23 @@ private struct SkincareStep: View {
     }
 }
 
-// MARK: - 4 Creatine
+// MARK: - 4 Hairstyle
+
+private struct HairstyleStep: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("Style your hair, then tap below.")
+                .font(.subheadline)
+                .foregroundStyle(Palette.dim)
+            Button("Done") { model.takeHairstyle() }
+                .buttonStyle(PrimaryButtonStyle())
+        }
+    }
+}
+
+// MARK: - 5 Creatine
 
 private struct CreatineStep: View {
     @EnvironmentObject private var model: AppModel

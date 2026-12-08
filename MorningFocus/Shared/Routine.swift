@@ -1,8 +1,8 @@
 import Foundation
 import FamilyControls
 
-/// The morning routine: weight, meditation, skincare, creatine. From the start time every app is
-/// shut except the routine apps (Morning Focus and Healthy Minds) until all four are done.
+/// The morning routine: weight, meditation, skincare, hairstyle, creatine. From the start time every app is
+/// shut except the routine apps (Morning Focus and Healthy Minds) until all five are done.
 ///
 /// Changes that make it weaker wait 24 hours, the same rule as the morning lock.
 struct RoutineRules: Codable {
@@ -34,7 +34,7 @@ struct RoutinePending: Codable {
 }
 
 enum RoutineStep: Int, Codable, CaseIterable, Identifiable {
-    case weight, meditation, skincare, creatine
+    case weight, meditation, skincare, hairstyle, creatine
 
     var id: Int { rawValue }
 
@@ -43,6 +43,7 @@ enum RoutineStep: Int, Codable, CaseIterable, Identifiable {
         case .weight: return "Weight"
         case .meditation: return "Meditation"
         case .skincare: return "Skincare"
+        case .hairstyle: return "Hairstyle"
         case .creatine: return "Creatine"
         }
     }
@@ -60,6 +61,7 @@ struct RoutineDay: Codable {
     /// How many of the three skincare products are on.
     var skincare = 0
     var skincareAt: Date?
+    var hairstyleAt: Date?
     var creatineAt: Date?
     /// "Try it now": a run started by hand outside the window. It holds until this time at most.
     var trialUntil: Date?
@@ -73,6 +75,7 @@ struct RoutineDay: Codable {
         case .weight: return weightAt != nil
         case .meditation: return meditationAt != nil
         case .skincare: return skincareAt != nil
+        case .hairstyle: return hairstyleAt != nil
         case .creatine: return creatineAt != nil
         }
     }

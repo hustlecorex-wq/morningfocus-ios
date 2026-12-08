@@ -26,7 +26,7 @@ struct RoutineCard: View {
             if let r = model.routine, r.on {
                 Text(model.today.done ? "Done today" : "From \(DayTime.hhmm(r.startMinute)) until done")
                     .font(.system(size: 22, weight: .semibold))
-                Text("Weight, meditation, skincare, creatine. Only the routine apps open until then. If it is still not done at \(DayTime.hhmm(r.endMinute)), the lock lets go anyway.")
+                Text("Weight, meditation, skincare, hairstyle, creatine. Only the routine apps open until then. If it is still not done at \(DayTime.hhmm(r.endMinute)), the lock lets go anyway.")
                     .font(.subheadline).foregroundStyle(Palette.dim)
                 if model.routineStreak > 0 {
                     Text("\(model.routineStreak) \(model.routineStreak == 1 ? "morning" : "mornings") in a row")
@@ -41,7 +41,7 @@ struct RoutineCard: View {
                     }
                 }
             } else {
-                Text("Every morning nothing opens until you log your weight, meditate, do your skincare and take creatine.")
+                Text("Every morning nothing opens until you log your weight, meditate, do your skincare, style your hair and take creatine.")
                     .font(.subheadline).foregroundStyle(Palette.dim)
                 Button("Set up the routine") { editing = true }
                     .buttonStyle(PrimaryButtonStyle())
@@ -91,7 +91,7 @@ struct RoutineEditor: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if firstRun {
-                        Text("From the start time every app shuts except Morning Focus and Healthy Minds. Four steps open the phone again: weight, meditation, skincare, creatine.")
+                        Text("From the start time every app shuts except Morning Focus and Healthy Minds. Five steps open the phone again: weight, meditation, skincare, hairstyle, creatine.")
                             .font(.subheadline).foregroundStyle(Palette.dim)
                     } else {
                         Text("Stricter changes start now. Weaker ones (later start, earlier release, more apps, off) start 24 hours after you save.")
