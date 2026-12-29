@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 import Combine
-import CoreLocation
 import FamilyControls
 
 /// What the screens show, read from the Vault, plus every action the screens can take.
@@ -9,22 +8,10 @@ import FamilyControls
 final class AppModel: ObservableObject {
     static let shared = AppModel()
 
-    enum SaveOutcome {
-        case applied
-        case delayed(Date)
-        case locked
-    }
-
     /// Weaker changes wait this long. Stricter ones start at once.
     static let coolDown: TimeInterval = 24 * 3600
 
-    @Published private(set) var rules: FocusRules?
-    @Published private(set) var pending: PendingChange?
-    @Published private(set) var progress = Progress()
-    @Published private(set) var place: Place = .unknown
-    @Published private(set) var placeAt: Date?
     @Published private(set) var screenTime: AuthorizationStatus = .notDetermined
-    @Published private(set) var location: CLAuthorizationStatus = .notDetermined
     @Published private(set) var selfShieldedAt: Date?
     @Published private(set) var now = Date()
 
@@ -52,7 +39,6 @@ final class AppModel: ObservableObject {
 
     private var ticker: Timer?
     private var bag = Set<AnyCancellable>()
-    private var lastBlocking = false
     private var lastRoutine = false
 
     init() {
@@ -61,10 +47,8 @@ final class AppModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] status in if Self.demo == nil { self?.screenTime = status } }
             .store(in: &bag)
-        LocationService.shared.onChange = { [weak self] in self?.reload() }
         reload()
         if let d = Self.demo { loadDemo(d) }
-        lastBlocking = blocking
         lastRoutine = routineActive
         ticker = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
@@ -72,15 +56,6 @@ final class AppModel: ObservableObject {
     }
 
     // MARK: - Derived
-
-    var armed: Bool { rules?.armed == true }
-
-    /// The shield is (or should be) up right now.
-    var blocking: Bool {
-        guard let r = rules, r.armed, Enforcer.inWindow(r, at: now) else { return false }
-        guard r.homeOnly, r.home != nil else { return true }
-        return place != .away
-    }
 
     /// The routine holds the phone: the routine screen covers everything.
     var routineActive: Bool {
@@ -93,22 +68,10 @@ final class AppModel: ObservableObject {
     /// "Try it now" is offered: the routine is on, today's is not done, and it is not running.
     var canTry: Bool { routineOn && !today.done && !routineActive }
 
-    /// Inside the window but not locked, because the phone is away from home.
-    var pausedAway: Bool {
-        guard let r = rules, r.armed, Enforcer.inWindow(r, at: now) else { return false }
-        return !blocking
-    }
-
     // MARK: - Refresh
 
     func reload() {
         now = Date()
-        rules = Vault.rules
-        pending = Vault.pending
-        progress = Vault.progress
-        place = Enforcer.place(at: now)
-        placeAt = Vault.place?.at
-        location = LocationService.shared.authorization
         selfShieldedAt = Vault.selfShieldedAt
         guard Self.demo == nil else { return }
         routine = Vault.routine
@@ -119,14 +82,12 @@ final class AppModel: ObservableObject {
         healthyMindsShieldedAt = Vault.healthyMindsShieldedAt
     }
 
-    /// App opened or brought back: re-apply, re-read, ask for a fresh location fix.
-    func refresh(checkLocation: Bool) {
+    /// App opened or brought back: re-apply and re-read.
+    func refresh() {
         guard Self.demo == nil else { return }
         ComeBack.cancel()
         Enforcer.sync()
-        LocationService.shared.refreshMonitoring()
         reload()
-        lastBlocking = blocking
         lastRoutine = routineActive
         RoutineNotice.schedule(routine)
         Task { @MainActor [weak self] in
@@ -138,25 +99,21 @@ final class AppModel: ObservableObject {
             self?.notificationsOn = await RoutineNotice.allowed()
             await self?.checkMeditation()
         }
-        if checkLocation { LocationService.shared.requestFix() }
-        // The Screen Time status can read "not determined" for a moment after launch. Judge it
-        // a few seconds later so a cold start is never logged as switching it off.
+        // The Screen Time status can read "not determined" for a moment after launch.
         Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 3_000_000_000)
-            self?.checkScreenTime()
+            self?.screenTime = AuthorizationCenter.shared.authorizationStatus
         }
     }
 
     private func tick() {
         guard Self.demo == nil else { return }
         reload()
-        let b = blocking
         let r = routineActive
-        if b != lastBlocking || r != lastRoutine {
+        if r != lastRoutine {
             // A boundary passed while the app was open; the extension does the same, this is the
             // belt to its braces.
             Enforcer.sync()
-            lastBlocking = b
             lastRoutine = r
         }
         // Also when Healthy Minds was opened from the Home Screen instead of the button.
@@ -165,95 +122,14 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Screen Time access switched off while armed is the one way around the lock iOS leaves
-    /// open. It cannot be stopped, so it is recorded: the streak resets and the app says so.
-    private func checkScreenTime() {
-        let status = AuthorizationCenter.shared.authorizationStatus
-        screenTime = status
-        var p = Vault.progress
-        if armed && status != .approved {
-            if p.offSince == nil {
-                p.offSince = Date()
-                p.breaches.append(Date())
-                p.streak = 0
-                Vault.progress = p
-            }
-        } else if status == .approved, p.offSince != nil {
-            p.offSince = nil
-            Vault.progress = p
-        }
-        progress = p
-    }
-
     // MARK: - Actions
 
     func requestScreenTime() {
         Task { @MainActor in
             try? await AuthorizationCenter.shared.requestAuthorization(for: .individual)
             self.screenTime = AuthorizationCenter.shared.authorizationStatus
-            self.refresh(checkLocation: false)
+            self.refresh()
         }
-    }
-
-    func requestLocation() {
-        switch LocationService.shared.authorization {
-        case .notDetermined:
-            LocationService.shared.requestWhenInUse()
-        case .authorizedWhenInUse:
-            LocationService.shared.requestAlways()
-        default:
-            openSettings()
-        }
-    }
-
-    func openSettings() {
-        if let url = URL(string: UIApplication.openSettingsURLString) {
-            UIApplication.shared.open(url)
-        }
-    }
-
-    func checkLocationNow() {
-        LocationService.shared.requestFix { [weak self] _ in self?.reload() }
-    }
-
-    /// First start. Everything before this applies at once.
-    func arm(_ draft: FocusRules) {
-        var r = draft
-        r.armed = true
-        Vault.rules = r
-        Vault.pending = nil
-        Vault.selfShieldedAt = nil
-        LocationService.shared.refreshMonitoring()
-        Enforcer.sync()
-        reload()
-        lastBlocking = blocking
-        LocationService.shared.requestFix()
-    }
-
-    /// Saves edited rules. Locked during the morning; weaker changes wait 24 hours.
-    func save(_ draft: FocusRules) -> SaveOutcome {
-        let current = Vault.rules
-        if let cur = current, Enforcer.shouldBlock(cur, at: Date()) { return .locked }
-        if let cur = current, draft.loosens(from: cur) {
-            let at = Date().addingTimeInterval(Self.coolDown)
-            Vault.pending = PendingChange(rules: draft, effectiveAt: at)
-            reload()
-            return .delayed(at)
-        }
-        Vault.rules = draft
-        // A new save replaces any change still waiting.
-        Vault.pending = nil
-        Vault.selfShieldedAt = nil
-        LocationService.shared.refreshMonitoring()
-        Enforcer.sync()
-        reload()
-        lastBlocking = blocking
-        return .applied
-    }
-
-    func cancelPending() {
-        Vault.pending = nil
-        reload()
     }
 
     func dismissSelfShieldWarning() {
@@ -400,7 +276,7 @@ final class AppModel: ObservableObject {
 
     enum RoutineSave { case applied, delayed(Date) }
 
-    /// Saves the routine. Weaker changes wait 24 hours, like the lock's rules.
+    /// Saves the routine. Weaker changes wait 24 hours.
     func saveRoutine(_ draft: RoutineRules) -> RoutineSave {
         if let cur = Vault.routine, draft.loosens(from: cur) {
             let at = Date().addingTimeInterval(Self.coolDown)
@@ -411,6 +287,7 @@ final class AppModel: ObservableObject {
         Vault.routine = draft
         Vault.routinePending = nil
         Vault.healthyMindsShieldedAt = nil
+        Vault.selfShieldedAt = nil
         Enforcer.sync()
         RoutineNotice.schedule(draft)
         reload()

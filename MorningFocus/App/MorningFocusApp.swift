@@ -1,3 +1,4 @@
+import CoreLocation
 import SwiftUI
 import UIKit
 
@@ -14,20 +15,31 @@ struct MorningFocusApp: App {
                 .preferredColorScheme(.dark)
         }
         .onChange(of: phase) { _, newPhase in
-            if newPhase == .active { model.refresh(checkLocation: true) }
+            if newPhase == .active { model.refresh() }
             // The green "Morning done" screen stays until he leaves the app.
             if newPhase == .background { model.leftApp() }
         }
     }
 }
 
-/// Location events (left home, came home) relaunch the app in the background. The location
-/// manager has to exist by the end of launch for iOS to hand it the event.
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        LocationService.shared.boot()
+        OldHomeCircle.stop()
         Enforcer.sync()
         return true
+    }
+}
+
+/// The timed lock (removed in 1.2.0) watched a circle around home, and iOS keeps waking the app for
+/// it after the update until it is stopped. Nothing here reads or asks for location. Delete this
+/// and the two NSLocation strings in project.yml in the version after 1.2.0.
+private enum OldHomeCircle {
+    private static let manager = CLLocationManager()
+
+    static func stop() {
+        guard manager.authorizationStatus != .notDetermined else { return }
+        manager.stopMonitoringSignificantLocationChanges()
+        for region in manager.monitoredRegions { manager.stopMonitoring(for: region) }
     }
 }

@@ -1,3 +1,4 @@
+import FamilyControls
 import SwiftUI
 
 enum Palette {
@@ -93,19 +94,29 @@ enum Format {
     static func moment(_ d: Date) -> String {
         "\(dayName(d)) \(DayTime.hhmm(DayTime.minuteOfDay(d)))"
     }
+}
 
-    static func days(_ days: Set<Int>) -> String {
-        if days.count == 7 { return "Every day" }
-        if days == Set(2...6) { return "Monday to Friday" }
-        if days == [1, 7] { return "Weekends" }
-        let order = [2, 3, 4, 5, 6, 7, 1]
-        let names = [1: "Sun", 2: "Mon", 3: "Tue", 4: "Wed", 5: "Thu", 6: "Fri", 7: "Sat"]
-        return order.filter { days.contains($0) }.compactMap { names[$0] }.joined(separator: ", ")
-    }
+/// The picked apps with their real icons and names (iOS draws them, the app never sees which
+/// apps they are).
+struct AppTokenList: View {
+    let selection: FamilyActivitySelection
+    let empty: String
 
-    static func left(_ minutes: Int) -> String {
-        let m = max(0, minutes)
-        if m < 60 { return "\(m) min left" }
-        return "\(m / 60) h \(m % 60) min left"
+    var body: some View {
+        let apps = Array(selection.applicationTokens)
+        if apps.isEmpty && selection.webDomainTokens.isEmpty {
+            Text(empty).font(.subheadline).foregroundStyle(Palette.faint)
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(apps, id: \.self) { token in
+                    Label(token)
+                        .font(.subheadline)
+                }
+                if !selection.webDomainTokens.isEmpty {
+                    Text("\(selection.webDomainTokens.count) websites")
+                        .font(.subheadline).foregroundStyle(Palette.dim)
+                }
+            }
+        }
     }
 }

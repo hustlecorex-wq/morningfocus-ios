@@ -2,8 +2,8 @@
 # file itself is never committed (see .gitignore).
 #
 # Three targets, all with the Family Controls entitlement:
-#   MorningFocus         the app: setup, rules, home location, the black focus screen, and the
-#                        morning routine (weight, meditation, skincare, hairstyle, creatine)
+#   MorningFocus         the app: setup and the morning routine (weight, meditation, skincare,
+#                        hairstyle, creatine)
 #   MorningFocusMonitor  DeviceActivity monitor, runs at the window start and end even when the
 #                        app is closed, and puts the shield up or takes it down
 #   MorningFocusShield   draws the black "Morning Focus" screen over every blocked app
@@ -19,7 +19,7 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "1.1.1"
+    MARKETING_VERSION: "1.2.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
@@ -57,8 +57,10 @@ targets:
         UIRequiresFullScreen: true
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
-        NSLocationWhenInUseUsageDescription: Morning Focus uses your location to know if you are at home.
-        NSLocationAlwaysAndWhenInUseUsageDescription: Morning Focus checks in the background when you leave or reach home, so the morning lock only runs at home.
+        # The app never asks for location. 1.2.0 still calls CoreLocation once per launch to stop
+        # the home circle of the removed timed lock, and an upload without these is refused.
+        NSLocationWhenInUseUsageDescription: Morning Focus no longer uses your location.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Morning Focus no longer uses your location.
         # The routine's meditation step reads Mindful Minutes: Healthy Minds logs every session
         # there, and a session that ends after the step began ticks it. Nothing is written.
         NSHealthShareUsageDescription: Morning Focus reads your mindful minutes, so the meditation step ticks itself when Healthy Minds logs a session.

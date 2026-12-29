@@ -2,8 +2,7 @@
 
 A morning lock built on Apple's Screen Time API. Every morning nothing opens until the routine is
 done: log your weight, meditate in Healthy Minds, put on cleanser, moisturizer and UV cream, take
-creatine. Then the screen turns green and the phone is yours. A separate lock can keep only chosen
-apps open until a set time while you are at home.
+creatine. Then the screen turns green and the phone is yours.
 
 This repository is a build mirror. The source lives in a private repository; only the files the
 iPhone build needs are copied here, so GitHub's free Mac runners for public repositories can build

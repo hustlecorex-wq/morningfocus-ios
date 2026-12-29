@@ -39,16 +39,7 @@ final class ShieldExtension: ShieldConfigurationDataSource {
         if Routine.activeNow(at: now) {
             return routineShield(Routine.today(at: now))
         }
-        let rules = Vault.rules
-        let subtitle: String
-        if let r = rules {
-            let end = DayTime.hhmm(r.endMinute)
-            subtitle = r.homeOnly && r.home != nil
-                ? "Locked until \(end) while you are home."
-                : "Locked until \(end)."
-        } else {
-            subtitle = "Locked this morning."
-        }
+        // A shield left over from before a restart or an update. Opening the app re-judges it.
         let icon = UIImage(systemName: "sunrise.fill")?
             .withTintColor(.white, renderingMode: .alwaysOriginal)
         return ShieldConfiguration(
@@ -56,7 +47,7 @@ final class ShieldExtension: ShieldConfigurationDataSource {
             backgroundColor: .black,
             icon: icon,
             title: ShieldConfiguration.Label(text: "Morning Focus", color: .white),
-            subtitle: ShieldConfiguration.Label(text: subtitle, color: UIColor(white: 0.62, alpha: 1)),
+            subtitle: ShieldConfiguration.Label(text: "Open Morning Focus. If your routine is done, your apps come back.", color: UIColor(white: 0.62, alpha: 1)),
             primaryButtonLabel: ShieldConfiguration.Label(text: "Close", color: .black),
             primaryButtonBackgroundColor: .white,
             secondaryButtonLabel: nil)

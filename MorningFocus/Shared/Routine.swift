@@ -4,7 +4,7 @@ import FamilyControls
 /// The morning routine: weight, meditation, skincare, hairstyle, creatine. From the start time every app is
 /// shut except the routine apps (Morning Focus and Healthy Minds) until all five are done.
 ///
-/// Changes that make it weaker wait 24 hours, the same rule as the morning lock.
+/// It is the app's only lock: done means the phone is open. Changes that make it weaker wait 24 hours.
 struct RoutineRules: Codable {
     var on = false
     /// Minutes after midnight. The shield goes up here every day.

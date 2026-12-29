@@ -6,7 +6,7 @@ import Security
 /// one step (same choice as Tick). Every value is a small JSON blob.
 ///
 /// Items are readable after the first unlock since boot. Before that the monitor extension gets
-/// `.locked` back and fails closed (see Enforcer.sync).
+/// `.locked` back and leaves the shield as it is (see Enforcer.sync).
 enum Vault {
     private static let service = "com.mikolas.morningfocus"
 
@@ -72,41 +72,22 @@ enum Vault {
         }
     }
 
+    static func forget(_ keys: [String]) {
+        for key in keys { SecItemDelete(query(key) as CFDictionary) }
+    }
+
     // MARK: - Typed values
 
-    /// The rules in force. Written by the app; the monitor extension only promotes a due change.
-    static var rules: FocusRules? {
-        get { load("rules", as: FocusRules.self) }
-        set { save("rules", newValue) }
-    }
-
-    /// A change that makes the focus weaker, waiting out its 24 hours.
-    static var pending: PendingChange? {
-        get { load("pending", as: PendingChange.self) }
-        set { save("pending", newValue) }
-    }
-
-    /// The last thing location said: home, away, or nothing known.
-    static var place: PlaceFix? {
-        get { load("place", as: PlaceFix.self) }
-        set { save("place", newValue) }
-    }
-
-    static var progress: Progress {
-        get { load("progress", as: Progress.self) ?? Progress() }
-        set { save("progress", newValue) }
+    /// The timed lock of the versions before 1.2.0 is gone from this phone (Enforcer.retireOldLock).
+    static var oldLockRetired: Bool {
+        get { load("oldLockRetired", as: Bool.self) ?? false }
+        set { save("oldLockRetired", newValue) }
     }
 
     /// Set by the shield extension when it had to cover Morning Focus itself.
     static var selfShieldedAt: Date? {
         get { load("selfShieldedAt", as: Date.self) }
         set { save("selfShieldedAt", newValue) }
-    }
-
-    /// The start-end pair the DeviceActivity schedule was last registered with.
-    static var scheduledKey: String? {
-        get { load("scheduledKey", as: String.self) }
-        set { save("scheduledKey", newValue) }
     }
 
     // MARK: - Morning routine
@@ -132,6 +113,7 @@ enum Vault {
         set { save("routineLog", newValue) }
     }
 
+    /// The start-end pair the DeviceActivity schedule was last registered with.
     static var routineScheduledKey: String? {
         get { load("routineScheduledKey", as: String.self) }
         set { save("routineScheduledKey", newValue) }
