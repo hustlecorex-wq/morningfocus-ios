@@ -61,8 +61,9 @@ enum Enforcer {
         let s = store
         s.shield.applicationCategories = .all(except: r.allowed.applicationTokens)
         s.shield.webDomainCategories = .all(except: r.allowed.webDomainTokens)
-        // No deleting apps (Morning Focus included) and no moving the clock past the release.
-        s.application.denyAppRemoval = true
+        // Deleting apps stays possible (set on purpose: builds before 1.2.1 blocked it). No moving
+        // the clock past the release.
+        s.application.denyAppRemoval = nil
         s.dateAndTime.requireAutomaticDateAndTime = true
     }
 
